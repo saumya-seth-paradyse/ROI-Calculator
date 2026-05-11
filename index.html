@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PARADYSE · Villa ROI Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ─── Tokens ─────────────────────────────────────────────────────── */
+:root {
+  --bistre:   #382d24;
+  --olive:    #1A1916;
+  --tan:      #6B7280;
+  --steel:    #000101;
+  --eggshell: #ECE6D5;
+  --cream:    #F8F9FA;
+  --divider:  #E5E7EB;
+  --gold:     #B08D57;
+  --white:    #FFFFFF;
+  --green:    #1A3A2A;
+  --red-soft: #7a3030;
+  --pos:      #2a5c3a;
+
+  --f-disp: 'Cormorant Garamond', Georgia, serif;
+  --f-body: 'Inter', -apple-system, sans-serif;
+
+  --radius: 2px;
+  --nav-h: 52px;
+}
+
+/* ─── Reset ──────────────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased;text-size-adjust:100%}
+body{font-family:var(--f-body);background:var(--cream);color:var(--olive);min-height:100vh}
+button{font-family:var(--f-body);cursor:pointer}
+a{color:inherit;text-decoration:none}
+
+/* ─── Sales bar ──────────────────────────────────────────────────── */
+#sales-bar{
+  background:var(--olive); border-bottom:1px solid rgba(255,255,255,.06);
+  height:40px; padding:0 24px;
+  display:flex; align-items:center; gap:14px;
+}
+.live-dot{
+  width:7px; height:7px; border-radius:50%; background:#4ade80;
+  box-shadow:0 0 8px #4ade80; flex-shrink:0;
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.live-label{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(210,210,210,.5)}
+#client-name{
+  background:rgba(255,255,255,.06); border:1px solid rgba(210,210,210,.12);
+  border-radius:var(--radius); padding:4px 10px; color:var(--eggshell);
+  font-size:11px; font-family:var(--f-body); outline:none; width:180px;
+}
+#client-name::placeholder{color:rgba(160,160,160,.45)}
+.sb-actions{margin-left:auto;display:flex;gap:8px}
+.sb-btn{
+  padding:5px 12px; background:transparent; border:1px solid rgba(210,210,210,.15);
+  border-radius:var(--radius); color:rgba(210,210,210,.6);
+  font-size:10px; font-weight:600; letter-spacing:.08em; text-transform:uppercase;
+  transition:all .2s;
+}
+.sb-btn:hover{background:rgba(255,255,255,.05);color:var(--eggshell)}
+
+/* ─── Header ─────────────────────────────────────────────────────── */
+#calc-header{
+  background:var(--olive); padding:0 24px; height:var(--nav-h);
+  display:flex; align-items:center; justify-content:space-between;
+  border-bottom:1px solid rgba(210,210,210,.12);
+}
+.hdr-brand{display:flex;align-items:center;gap:10px}
+.hdr-wordmark{font-family:var(--f-disp);font-size:19px;font-weight:400;letter-spacing:.12em;color:var(--eggshell)}
+.hdr-sep{color:rgba(210,210,210,.3);font-size:16px}
+.hdr-title{font-size:12px;font-weight:400;color:var(--tan);letter-spacing:.06em}
+.hdr-meta{font-size:10px;color:rgba(150,155,165,.6);letter-spacing:.06em;text-align:right;line-height:1.6}
+
+/* ─── Area bar ───────────────────────────────────────────────────── */
+#area-bar{
+  background:var(--olive); padding:0 24px; height:44px;
+  display:flex; align-items:center; gap:6px;
+  border-bottom:1px solid rgba(255,255,255,.05); overflow-x:auto; scrollbar-width:none;
+}
+#area-bar::-webkit-scrollbar{display:none}
+.area-lbl{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(210,210,210,.35);white-space:nowrap;margin-right:6px}
+.area-btn{
+  padding:5px 13px; border-radius:var(--radius); border:1px solid rgba(210,210,210,.15);
+  background:transparent; color:rgba(210,210,210,.7);
+  font-size:11px; font-weight:500; letter-spacing:.05em; white-space:nowrap;
+  transition:all .2s;
+}
+.area-btn:hover{background:rgba(176,141,87,.12);border-color:rgba(176,141,87,.35);color:var(--eggshell)}
+.area-btn.active{background:var(--gold);border-color:var(--gold);color:var(--olive);font-weight:700}
+.area-tag{
+  margin-left:auto; padding:3px 9px; background:rgba(255,255,255,.04);
+  border-radius:var(--radius); font-size:9px; letter-spacing:.07em;
+  color:rgba(150,155,165,.55); white-space:nowrap;
+}
+
+/* ─── Main grid ──────────────────────────────────────────────────── */
+#calc-main{display:grid;grid-template-columns:360px 1fr;min-height:calc(100vh - 40px - 52px - 44px)}
+@media(max-width:860px){#calc-main{grid-template-columns:1fr}}
+
+/* ─── Inputs panel ───────────────────────────────────────────────── */
+#inputs{
+  background:var(--white); border-right:1px solid var(--divider);
+  padding:24px 22px; overflow-y:auto;
+}
+.area-callout{
+  background:var(--white); border-radius:var(--radius);
+  border-left:3px solid var(--gold); border:1px solid var(--divider); border-left:3px solid var(--gold);
+  padding:12px 14px; margin-bottom:22px;
+}
+.ac-name{font-family:var(--f-disp);font-size:20px;font-weight:500;color:var(--olive);margin-bottom:2px}
+.ac-desc{font-size:11px;color:var(--tan);line-height:1.55}
+.ac-badge{
+  display:inline-block;margin-top:6px;padding:3px 8px;
+  background:rgba(26,58,42,.09);border-radius:var(--radius);
+  font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--green);text-transform:uppercase;
+}
+
+.inp-section{margin-bottom:22px}
+.inp-section-hd{
+  font-size:9px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--tan);margin-bottom:14px;
+  display:flex;align-items:center;gap:8px;
+}
+.inp-section-hd::after{content:'';flex:1;height:1px;background:var(--divider)}
+
+/* Sliders */
+.s-row{margin-bottom:16px}
+.s-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+.s-lbl{font-size:12px;color:var(--olive)}
+.s-val{font-family:var(--f-body);font-size:22px;font-weight:700;color:var(--olive)}
+
+input[type=range]{
+  -webkit-appearance:none;appearance:none;
+  width:100%;height:3px;border-radius:2px;outline:none;cursor:pointer;
+  background:linear-gradient(to right,var(--olive) 0%,var(--olive) var(--pct,0%),var(--divider) var(--pct,0%),var(--divider) 100%);
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:17px;height:17px;border-radius:50%;
+  background:var(--olive);border:2px solid var(--white);
+  box-shadow:0 1px 4px rgba(0,0,0,.18);transition:transform .15s;
+}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2)}
+input[type=range]::-moz-range-thumb{
+  width:17px;height:17px;border-radius:50%;background:var(--olive);
+  border:2px solid var(--white);box-shadow:0 1px 4px rgba(0,0,0,.18);
+}
+.s-ends{display:flex;justify-content:space-between;font-size:10px;color:rgba(150,155,165,.6);margin-top:3px}
+
+/* Market data chips — auto-computed, read-only */
+.mkt-chips{
+  display:flex;flex-direction:column;gap:7px;margin-top:14px;
+}
+.mkt-chip{
+  background:var(--white);border:1px solid var(--divider);border-radius:var(--radius);
+  padding:9px 14px;display:flex;align-items:center;justify-content:space-between;
+}
+.mkt-chip-lbl{font-size:10px;font-weight:500;color:var(--tan)}
+.mkt-chip-val{font-size:16px;font-weight:700;color:var(--olive);font-family:var(--f-body)}
+.mkt-chip-auto{font-size:8px;color:rgba(150,155,165,.5);letter-spacing:.04em;margin-left:5px}
+
+/* Advanced toggle */
+.adv-toggle{
+  display:flex;align-items:center;gap:7px;
+  padding:9px 12px;background:var(--white);border-radius:var(--radius);
+  border:1px solid var(--divider);margin-bottom:12px;
+  font-size:11px;color:var(--tan);user-select:none;
+}
+.adv-toggle .adv-arr{margin-left:auto;font-size:9px;transition:transform .2s}
+.adv-toggle.open .adv-arr{transform:rotate(180deg)}
+#adv-section{display:none}
+#adv-section.open{display:block}
+
+/* ─── Outputs panel ──────────────────────────────────────────────── */
+#outputs{
+  background:var(--cream); padding:24px; /* --cream is now #F8F9FA — cool light grey */
+  display:flex;flex-direction:column;gap:16px; overflow-y:auto;
+}
+
+/* Hero card */
+.hero-card{
+  background:var(--olive); border-radius:var(--radius);
+  padding:28px 28px 24px; text-align:center;
+  position:relative; overflow:hidden;
+}
+.hero-card::before{
+  content:''; position:absolute; inset:0;
+  background:radial-gradient(ellipse at 20% 50%,rgba(176,141,87,.08) 0%,transparent 60%);
+  pointer-events:none;
+}
+.hc-label{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:rgba(210,210,210,.45);margin-bottom:10px}
+.hc-main{font-family:var(--f-body);font-size:clamp(40px,5.5vw,68px);font-weight:700;color:var(--eggshell);line-height:1}
+.hc-sub{font-size:11px;color:rgba(210,210,210,.35);margin-top:8px;letter-spacing:.03em}
+
+/* Metric row */
+.metric-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.metric-card{
+  background:var(--white);border-radius:var(--radius);
+  border:1px solid var(--divider);padding:16px 14px;text-align:center;
+}
+.mc-val{font-family:var(--f-body);font-size:26px;font-weight:700;color:var(--olive);line-height:1}
+.mc-lbl{font-size:10px;color:var(--tan);margin-top:5px;letter-spacing:.04em}
+
+/* Stat strip */
+.stat-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat-item{
+  background:var(--white);border-radius:var(--radius);
+  border:1px solid var(--divider);padding:12px 10px;text-align:center;
+}
+.si-val{font-family:var(--f-body);font-size:20px;font-weight:700;color:var(--olive);line-height:1}
+.si-lbl{font-size:9px;color:var(--tan);margin-top:4px;letter-spacing:.04em;line-height:1.3}
+
+/* ─── Breakdown tables — 3-section format ────────────────────────── */
+.bd-tables{display:flex;flex-direction:column;gap:10px}
+.breakdown{background:var(--white);border-radius:var(--radius);border:1px solid var(--divider);overflow:hidden}
+.bd-head{
+  padding:10px 18px; font-size:9px;font-weight:700;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--white);background:var(--olive);
+}
+/* Revenue section header */
+.breakdown.rev .bd-head{background:var(--olive)}
+/* Expenses section header */
+.breakdown.exp .bd-head{background:#2e2e2e}
+/* Profit section header */
+.breakdown.pnl .bd-head{background:var(--green)}
+
+.bd-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:11px 18px;border-bottom:1px solid rgba(200,200,200,.25);
+}
+.bd-row:last-child{border-bottom:none}
+.bd-row.total{background:rgba(243,244,246,.8)}
+.bd-row.total .bd-lbl{font-weight:600;color:var(--olive);font-size:13px}
+.bd-lbl{color:var(--tan);font-size:13px}
+/* Inter 700 for all values — clean and bold */
+.bd-val{font-family:var(--f-body);font-size:20px;font-weight:700;color:var(--olive)}
+.bd-val.pos{color:var(--pos)}
+.bd-val.neg{color:var(--red-soft)}
+.bd-row.total .bd-val{font-size:24px}
+
+/* Projection */
+.proj-card{background:var(--white);border-radius:var(--radius);border:1px solid var(--divider);overflow:hidden}
+.proj-head{
+  padding:12px 18px;border-bottom:1px solid var(--divider);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.proj-title{font-size:9px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--tan)}
+.proj-toggle{display:flex;border:1px solid var(--divider);border-radius:var(--radius);overflow:hidden}
+.pt-btn{
+  padding:4px 10px;border:none;background:transparent;
+  font-size:9px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--tan);transition:all .18s;
+}
+.pt-btn.active{background:var(--olive);color:var(--white)}
+table.proj-tbl{width:100%;border-collapse:collapse;font-size:12px}
+table.proj-tbl th{
+  padding:8px 14px;font-size:9px;font-weight:600;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--tan);text-align:right;
+  border-bottom:1px solid var(--divider);
+}
+table.proj-tbl th:first-child{text-align:left}
+table.proj-tbl td{
+  padding:9px 14px;font-family:var(--f-body);font-size:13px;font-weight:600;
+  color:var(--olive);text-align:right;
+  border-bottom:1px solid rgba(200,200,200,.2);
+}
+table.proj-tbl td:first-child{
+  font-family:var(--f-body);font-size:11px;font-weight:500;color:var(--tan);text-align:left;
+}
+table.proj-tbl tbody tr:last-child td{border-bottom:none;font-weight:600}
+.proj-bar{
+  display:inline-block;height:3px;border-radius:1px;
+  background:var(--gold);margin-left:6px;vertical-align:middle;opacity:.7;
+}
+.proj-note{
+  padding:8px 14px;font-size:9px;color:rgba(150,155,165,.6);
+  border-top:1px solid var(--divider);letter-spacing:.03em;
+}
+
+/* CTA */
+.cta-bar{
+  background:var(--olive);border-radius:var(--radius);
+  padding:18px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+}
+.cta-txt{flex:1;min-width:180px}
+.cta-title{font-family:var(--f-disp);font-size:20px;font-weight:400;color:var(--eggshell);margin-bottom:3px}
+.cta-sub{font-size:11px;color:var(--tan)}
+.cta-btns{display:flex;gap:8px}
+.btn-gold{
+  padding:10px 20px;background:var(--gold);color:var(--olive);border:none;
+  border-radius:var(--radius);font-size:11px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;transition:opacity .2s;white-space:nowrap;
+}
+.btn-gold:hover{opacity:.85}
+.btn-ghost-lt{
+  padding:10px 20px;background:transparent;border:1px solid rgba(210,210,210,.2);
+  border-radius:var(--radius);color:rgba(210,210,210,.7);font-size:11px;font-weight:600;
+  letter-spacing:.08em;text-transform:uppercase;transition:all .2s;white-space:nowrap;
+}
+.btn-ghost-lt:hover{background:rgba(255,255,255,.05);color:var(--eggshell)}
+
+/* Disclaimer */
+#disclaimer{
+  padding:10px 24px;background:var(--white);border-top:1px solid var(--divider);
+  font-size:9px;color:rgba(150,155,165,.6);line-height:1.7;letter-spacing:.02em;
+}
+
+/* ─── Embed mode ─────────────────────────────────────────────────── */
+.embed #sales-bar,
+.embed #calc-header{ display:none }
+.embed #area-bar{ padding:0 16px }
+.embed #calc-main{ grid-template-columns:300px 1fr }
+.embed #inputs{ padding:18px 16px }
+.embed #outputs{ padding:16px;gap:12px }
+.embed .hc-main{ font-size:clamp(36px,5vw,56px) }
+.embed .stat-strip{ grid-template-columns:repeat(2,1fr) }
+
+/* ─── Print ──────────────────────────────────────────────────────── */
+@media print{
+  #sales-bar,#area-bar{ display:none }
+  #calc-main{ display:block }
+  #inputs{ max-height:none }
+  input[type=range]{ display:none }
+  .s-val::after{ content:' (fixed)'; font-size:12px; color:var(--tan) }
+}
+</style>
+</head>
+<body>
+
+<!-- Sales bar -->
+<div id="sales-bar">
+  <div class="live-dot"></div>
+  <span class="live-label">Live Session</span>
+  <input id="client-name" placeholder="Client name…">
+  <div class="sb-actions">
+    <button class="sb-btn" onclick="toggleFocus()">⊞ Focus</button>
+    <button class="sb-btn" onclick="window.print()">↓ PDF</button>
+    <button class="sb-btn" onclick="copyLink()">⎘ Share</button>
+  </div>
+</div>
+
+<!-- Header -->
+<header id="calc-header">
+  <div class="hdr-brand">
+    <span class="hdr-wordmark">PARADYSE</span>
+    <span class="hdr-sep">·</span>
+    <span class="hdr-title">Full Villa Ownership · ROI Calculator</span>
+  </div>
+  <div class="hdr-meta">AirDNA · REID.id · PARADYSE portfolio · Q1 2026<br>Indicative only — not financial or legal advice</div>
+</header>
+
+<!-- Area selector -->
+<div id="area-bar">
+  <span class="area-lbl">Area</span>
+  <button class="area-btn" data-area="canggu">Canggu</button>
+  <button class="area-btn" data-area="seminyak">Seminyak</button>
+  <button class="area-btn" data-area="uluwatu">Uluwatu</button>
+  <button class="area-btn active" data-area="bingin">Bingin</button>
+  <button class="area-btn" data-area="ubud">Ubud</button>
+  <button class="area-btn" data-area="sanur">Sanur</button>
+  <span class="area-tag">Source: AirDNA · REID.id · PARADYSE portfolio data · Q1 2026</span>
+</div>
+
+<!-- Main -->
+<div id="calc-main">
+
+  <!-- ── INPUTS ───────────────────────────────────────────────────── -->
+  <aside id="inputs">
+
+    <div class="area-callout">
+      <div class="ac-name" id="ac-name">Bingin</div>
+      <div class="ac-desc" id="ac-desc">Boutique surf and cliffside market. Lower inventory than Uluwatu with comparable nightly rates for premium product. Emerging rather than established — higher upside with lower execution risk.</div>
+      <span class="ac-badge" id="ac-badge">ROI benchmark: up to 17%</span>
+    </div>
+
+    <div class="inp-section">
+      <div class="inp-section-hd">Purchase Price</div>
+
+      <div class="s-row">
+        <div class="s-top">
+          <span class="s-lbl">Pre-sale / purchase price</span>
+          <span class="s-val" id="v-price">$209K</span>
+        </div>
+        <input type="range" id="s-price" min="60000" max="1000000" step="5000" value="209000">
+        <div class="s-ends"><span>$60K</span><span>$1M</span></div>
+      </div>
+
+      <!-- Auto-computed market data -->
+      <div class="mkt-chips">
+        <div class="mkt-chip">
+          <span class="mkt-chip-lbl">Avg occupancy rate <span class="mkt-chip-auto">area avg</span></span>
+          <span class="mkt-chip-val" id="mc-occ">82%</span>
+        </div>
+        <div class="mkt-chip">
+          <span class="mkt-chip-lbl">Avg nightly rate <span class="mkt-chip-auto">auto-computed</span></span>
+          <span class="mkt-chip-val" id="mc-adr">$177 / night</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="inp-section">
+      <div class="inp-section-hd">Personal Use</div>
+
+      <div class="s-row">
+        <div class="s-top">
+          <span class="s-lbl">Nights used personally / yr</span>
+          <span class="s-val" id="v-personal">0 nights</span>
+        </div>
+        <input type="range" id="s-personal" min="0" max="365" step="1" value="0">
+        <div class="s-ends"><span>0</span><span>365 nights</span></div>
+      </div>
+    </div>
+
+    <div class="inp-section">
+      <div class="adv-toggle" id="adv-toggle">
+        <span>Cost Assumptions</span>
+        <small style="color:rgba(150,155,165,.6);font-size:10px">— click to adjust</small>
+        <span class="adv-arr">▼</span>
+      </div>
+
+      <div id="adv-section">
+        <div class="s-row">
+          <div class="s-top">
+            <span class="s-lbl">Leasing & marketing</span>
+            <span class="s-val" id="v-mkt">18%</span>
+          </div>
+          <input type="range" id="s-mkt" min="12" max="25" step="1" value="18">
+          <div class="s-ends"><span>12%</span><span>25% of revenue</span></div>
+        </div>
+
+        <div class="s-row">
+          <div class="s-top">
+            <span class="s-lbl">Operating expenses</span>
+            <span class="s-val" id="v-opex">15%</span>
+          </div>
+          <input type="range" id="s-opex" min="8" max="22" step="1" value="15">
+          <div class="s-ends"><span>8%</span><span>22% of revenue</span></div>
+        </div>
+
+        <div class="s-row">
+          <div class="s-top">
+            <span class="s-lbl">Annual capital appreciation</span>
+            <span class="s-val" id="v-appr">5%</span>
+          </div>
+          <input type="range" id="s-appr" min="0" max="15" step="0.5" value="5">
+          <div class="s-ends"><span>0%</span><span>15% / yr</span></div>
+        </div>
+      </div><!-- /adv-section -->
+    </div>
+
+  </aside><!-- /inputs -->
+
+  <!-- ── OUTPUTS ──────────────────────────────────────────────────── -->
+  <main id="outputs">
+
+    <!-- Hero -->
+    <div class="hero-card">
+      <div class="hc-label">Estimated Net Annual Return</div>
+      <div class="hc-main" id="out-net">$0</div>
+      <div class="hc-sub" id="out-net-sub">After all operating costs · 0 nights personal use</div>
+    </div>
+
+    <!-- Three headline metrics -->
+    <div class="metric-row">
+      <div class="metric-card">
+        <div class="mc-val" id="out-roi">0.0%</div>
+        <div class="mc-lbl">% ROI Year 1</div>
+      </div>
+      <div class="metric-card">
+        <div class="mc-val" id="out-payback">— yrs</div>
+        <div class="mc-lbl">Payback Period</div>
+      </div>
+      <div class="metric-card">
+        <div class="mc-val" id="out-monthly">$0</div>
+        <div class="mc-lbl">Avg Monthly Net</div>
+      </div>
+    </div>
+
+    <!-- Stat strip -->
+    <div class="stat-strip">
+      <div class="stat-item">
+        <div class="si-val" id="out-booked">0</div>
+        <div class="si-lbl">Booked nights / yr</div>
+      </div>
+      <div class="stat-item">
+        <div class="si-val" id="out-gross-rev">$0</div>
+        <div class="si-lbl">Gross rental income</div>
+      </div>
+      <div class="stat-item">
+        <div class="si-val" id="out-total-costs">$0</div>
+        <div class="si-lbl">Total annual costs</div>
+      </div>
+      <div class="stat-item">
+        <div class="si-val" id="out-net-income">$0</div>
+        <div class="si-lbl">Net income</div>
+      </div>
+    </div>
+
+    <!-- ─── 3-section breakdown ──────────────────────────────────── -->
+    <div class="bd-tables">
+
+      <!-- 1. Rental Revenue -->
+      <div class="breakdown rev">
+        <div class="bd-head">Rental Revenue</div>
+        <div class="bd-row">
+          <span class="bd-lbl">Average daily rate</span>
+          <span class="bd-val" id="bdr-adr">$177 / night</span>
+        </div>
+        <div class="bd-row">
+          <span class="bd-lbl">Average occupancy rate</span>
+          <span class="bd-val" id="bdr-occ">82%</span>
+        </div>
+        <div class="bd-row total">
+          <span class="bd-lbl">Gross rental income</span>
+          <span class="bd-val pos" id="bdr-gross">$0</span>
+        </div>
+      </div>
+
+      <!-- 2. Operating Expenses -->
+      <div class="breakdown exp">
+        <div class="bd-head">Operating Expenses</div>
+        <div class="bd-row">
+          <span class="bd-lbl">Leasing & marketing costs (<span id="bdx-mkt-p">18</span>% of revenue)</span>
+          <span class="bd-val neg" id="bdx-mkt-v">−$0</span>
+        </div>
+        <div class="bd-row">
+          <span class="bd-lbl">Operating expenses (<span id="bdx-opex-p">15</span>% of revenue)</span>
+          <span class="bd-val neg" id="bdx-opex-v">−$0</span>
+        </div>
+        <div class="bd-row total">
+          <span class="bd-lbl">Total annual costs</span>
+          <span class="bd-val neg" id="bdx-total">−$0</span>
+        </div>
+      </div>
+
+      <!-- 3. Rental Profit & ROI -->
+      <div class="breakdown pnl">
+        <div class="bd-head">Rental Profit &amp; ROI</div>
+        <div class="bd-row">
+          <span class="bd-lbl">Investment</span>
+          <span class="bd-val" id="bdp-inv">$0</span>
+        </div>
+        <div class="bd-row">
+          <span class="bd-lbl">Net income</span>
+          <span class="bd-val pos" id="bdp-net">$0</span>
+        </div>
+        <div class="bd-row total">
+          <span class="bd-lbl">% ROI Year 1</span>
+          <span class="bd-val pos" id="bdp-roi">0.0%</span>
+        </div>
+      </div>
+
+    </div><!-- /bd-tables -->
+
+    <!-- 5-year projection -->
+    <div class="proj-card">
+      <div class="proj-head">
+        <span class="proj-title">5-Year Projection</span>
+        <div class="proj-toggle">
+          <button class="pt-btn active" data-proj="income">Income only</button>
+          <button class="pt-btn" data-proj="total">+ Appreciation</button>
+        </div>
+      </div>
+      <table class="proj-tbl">
+        <thead>
+          <tr>
+            <th></th>
+            <th>Net Income</th>
+            <th>Cumulative</th>
+            <th>Est. Value</th>
+            <th>Total Return</th>
+          </tr>
+        </thead>
+        <tbody id="proj-body"></tbody>
+      </table>
+      <div class="proj-note">Assumes 3% annual ADR growth, constant occupancy, and appreciation rate set above. Indicative only.</div>
+    </div>
+
+    <!-- CTA -->
+    <div class="cta-bar">
+      <div class="cta-txt">
+        <div class="cta-title">Want a projection for a specific villa?</div>
+        <div class="cta-sub">We'll build a full financial model for any property in the portfolio in 20 minutes.</div>
+      </div>
+      <div class="cta-btns">
+        <a href="#contact" class="btn-gold">Book a call</a>
+        <a href="https://wa.me/yourwhatsapp" class="btn-ghost-lt">WhatsApp us</a>
+      </div>
+    </div>
+
+  </main>
+</div><!-- /calc-main -->
+
+<div id="disclaimer">
+  Projections are indicative estimates based on PARADYSE portfolio data, Airbnb, and AirDNA market benchmarks (Q1 2026). ADR auto-computed from area market averages, scaled by purchase price tier. Actual returns depend on property quality, location, management execution, seasonality, and market conditions. This tool does not constitute financial or investment advice. All figures in USD.
+</div>
+
+<script>
+'use strict';
+
+/* ─── Area market data ─────────────────────────────────────────────
+   ADR scales linearly with price — so ROI stays stable regardless of
+   which property size the client is looking at.
+   baseADR / basePrice sets the ratio; a $600K villa gets ~3× the ADR
+   of a $200K villa because it's proportionally larger and nicer.
+
+   ROI targets calibrated to AirDNA / REID.id / PARADYSE portfolio data Q1 2026
+   Source slide: "Uluwatu outperforms all other Bali sub-markets"
+   Formula: ROI = 365 × occ × baseADR / basePrice × 0.67
+   Bingin kept at 17% — PARADYSE guaranteed benchmark.
+   All other areas matched to chart: Canggu 11.9%, Seminyak 11.6%,
+   Uluwatu 13.7%, Sanur 13.2%, Ubud 12.2%
+────────────────────────────────────────────────────────────────── */
+const AREAS = {
+  canggu: {
+    name:  'Canggu',
+    occ:   0.79,
+    baseADR:   129,   // occ×ADR=101.9 → 11.9% ROI (AirDNA Q1 2026)
+    basePrice: 209000,
+    desc:  'Bali\'s most established and liquid STR market. Strong consistent demand, mature infrastructure, and the deepest resale pool on the island.',
+    note:  'New listings grew 17.5% in 2025. Quality of design and management now drives the spread between top- and bottom-quartile returns.',
+    badge: 'ROI benchmark: ~11.9% (AirDNA avg)',
+    defaultPrice: 209000,
+  },
+  seminyak: {
+    name:  'Seminyak',
+    occ:   0.75,
+    baseADR:   132,   // occ×ADR=99.0 → 11.6% ROI (AirDNA Q1 2026)
+    basePrice: 209000,
+    desc:  'Premium beach corridor, upscale international clientele, high ADR. Limited developable land constrains future supply.',
+    note:  'Best suited to design-led boutique villas targeting couples and high-spend leisure travellers.',
+    badge: 'ROI benchmark: ~11.6% (AirDNA avg)',
+    defaultPrice: 209000,
+  },
+  uluwatu: {
+    name:  'Uluwatu',
+    occ:   0.77,
+    baseADR:   152,   // occ×ADR=117.0 → 13.7% ROI (AirDNA Q1 2026)
+    basePrice: 209000,
+    desc:  'Top-performing Bali sub-market. Cliffside premium commands the island\'s highest nightly rates. Supply still catching up to demand.',
+    note:  'Outperforms Canggu by 15% on rental yield. Well-executed villas regularly book out before completion.',
+    badge: 'ROI benchmark: ~13.7% (AirDNA avg)',
+    defaultPrice: 209000,
+  },
+  bingin: {
+    name:  'Bingin',
+    occ:   0.82,
+    baseADR:   177,   // → 17% ROI (PARADYSE guaranteed benchmark: 1BR $209K)
+    basePrice: 209000,
+    desc:  'Boutique surf and cliffside market. Lower inventory than Uluwatu with comparable nightly rates for premium product.',
+    note:  'Emerging rather than established — higher upside with lower execution risk.',
+    badge: 'ROI benchmark: up to 17% (PARADYSE guarantee)',
+    defaultPrice: 209000,
+  },
+  ubud: {
+    name:  'Ubud',
+    occ:   0.70,
+    baseADR:   149,   // occ×ADR=104.3 → 12.2% ROI (AirDNA Q1 2026)
+    basePrice: 209000,
+    desc:  'Wellness, culture, longer stays, repeat guests. Consistent year-round occupancy driven by retreats and cultural tourism.',
+    note:  'Returns driven by occupancy stability, not peak nightly rates. Different guest profile — retreats, solo travellers.',
+    badge: 'ROI benchmark: ~12.2% (AirDNA avg)',
+    defaultPrice: 209000,
+  },
+  sanur: {
+    name:  'Sanur',
+    occ:   0.75,
+    baseADR:   150,   // occ×ADR=112.5 → 13.2% ROI (AirDNA Q1 2026)
+    basePrice: 209000,
+    desc:  'Walkable beachfront, expat and retiree demand, medical tourism tailwinds. One of Bali\'s strongest-performing markets in 2025–26.',
+    note:  'Properties often run 3–6 month leases rather than nightly. Lower volatility, more predictable income.',
+    badge: 'ROI benchmark: ~13.2% (AirDNA avg)',
+    defaultPrice: 209000,
+  },
+};
+
+/* ADR scales linearly with price → ROI stays constant per area.
+   A $600K villa commands ~3× the nightly rate of a $200K villa. */
+function resolveAreaData(areaKey, price) {
+  const a = AREAS[areaKey];
+  const adr = Math.round(a.baseADR * (price / a.basePrice));
+  return { adr, occ: a.occ };
+}
+
+let currentArea = 'bingin';
+let projMode    = 'income';
+let focusMode   = false;
+
+/* ─── DOM shortcuts ─────────────────────────────────────────────── */
+const s  = id => document.getElementById(id);
+const SL = {
+  price:    s('s-price'),
+  personal: s('s-personal'),
+  mkt:      s('s-mkt'),
+  opex:     s('s-opex'),
+  appr:     s('s-appr'),
+};
+
+/* ─── Format helpers ────────────────────────────────────────────── */
+const commas = n => Math.round(n).toLocaleString('en-US');
+const $$     = n => '$' + commas(n);
+function fmtK(n) {
+  if (n >= 1e6) return '$' + (n/1e6).toFixed(n % 1e6 === 0 ? 0 : 1) + 'M';
+  if (n >= 1e3) return '$' + Math.round(n/1e3) + 'K';
+  return $$(n);
+}
+const fillSlider = el => {
+  const pct = ((el.value - el.min) / (el.max - el.min)) * 100;
+  el.style.setProperty('--pct', pct + '%');
+};
+
+/* ─── Core calc ─────────────────────────────────────────────────── */
+function calc() {
+  const price    = +SL.price.value;
+  const personal = +SL.personal.value;
+  const mktPct   = +SL.mkt.value  / 100;   // leasing & marketing
+  const opexPct  = +SL.opex.value / 100;   // operating expenses
+  const appr     = +SL.appr.value / 100;
+
+  const { adr, occ } = resolveAreaData(currentArea, price);
+
+  const rentable   = 365 - personal;
+  const booked     = Math.round(rentable * occ);
+  const grossRev   = booked * adr;
+  const mktCost    = grossRev * mktPct;
+  const opexCost   = grossRev * opexPct;
+  const totalCosts = mktCost + opexCost;
+  const netIncome  = grossRev - totalCosts;
+  const roi        = price > 0 ? (netIncome / price) * 100 : 0;
+  const payback    = netIncome > 0 ? price / netIncome : null;
+  const monthly    = netIncome / 12;
+
+  return {
+    price, personal, mktPct, opexPct, appr,
+    adr, occ,
+    rentable, booked, grossRev, mktCost, opexCost,
+    totalCosts, netIncome, roi, payback, monthly,
+  };
+}
+
+/* ─── 5-year projection ─────────────────────────────────────────── */
+function project(r) {
+  const rows = [];
+  const ADR_GROWTH = 0.03;
+  let cumIncome = 0;
+  let propVal   = r.price;
+  let curADR    = r.adr;
+
+  for (let y = 1; y <= 5; y++) {
+    curADR   *= (1 + ADR_GROWTH);
+    const booked = Math.round(r.rentable * r.occ);
+    const gross  = booked * curADR;
+    const costs  = gross * (r.mktPct + r.opexPct);
+    const net    = gross - costs;
+    cumIncome   += net;
+    propVal     *= (1 + r.appr);
+    const gain   = propVal - r.price;
+    const total  = cumIncome + gain;
+    rows.push({ y, net, cumIncome, propVal, gain, total });
+  }
+  return rows;
+}
+
+/* ─── Render ────────────────────────────────────────────────────── */
+function render() {
+  const r = calc();
+
+  /* slider fills */
+  Object.values(SL).forEach(fillSlider);
+
+  /* input labels */
+  s('v-price').textContent    = fmtK(r.price);
+  s('v-personal').textContent = r.personal + (r.personal === 1 ? ' night' : ' nights');
+  s('v-mkt').textContent      = SL.mkt.value  + '%';
+  s('v-opex').textContent     = SL.opex.value + '%';
+  s('v-appr').textContent     = SL.appr.value + '%';
+
+  /* market chips */
+  s('mc-occ').textContent = Math.round(r.occ * 100) + '%';
+  s('mc-adr').textContent = '$' + commas(r.adr) + ' / night';
+
+  /* hero */
+  s('out-net').textContent     = $$(r.netIncome);
+  s('out-net-sub').textContent = 'After all operating costs · ' + r.personal + ' nights personal use';
+
+  /* metric cards */
+  s('out-roi').textContent     = r.roi.toFixed(1) + '%';
+  s('out-payback').textContent = r.payback ? r.payback.toFixed(1) + ' yrs' : '—';
+  s('out-monthly').textContent = fmtK(r.monthly);
+
+  /* stat strip */
+  s('out-booked').textContent     = r.booked;
+  s('out-gross-rev').textContent  = fmtK(r.grossRev);
+  s('out-total-costs').textContent= fmtK(r.totalCosts);
+  s('out-net-income').textContent = fmtK(r.netIncome);
+
+  /* ─ Rental Revenue section */
+  s('bdr-adr').textContent   = '$' + commas(r.adr) + ' / night';
+  s('bdr-occ').textContent   = Math.round(r.occ * 100) + '%';
+  s('bdr-gross').textContent = $$(r.grossRev);
+
+  /* ─ Operating Expenses section */
+  s('bdx-mkt-p').textContent   = SL.mkt.value;
+  s('bdx-mkt-v').textContent   = '−' + $$(r.mktCost);
+  s('bdx-opex-p').textContent  = SL.opex.value;
+  s('bdx-opex-v').textContent  = '−' + $$(r.opexCost);
+  s('bdx-total').textContent   = '−' + $$(r.totalCosts);
+
+  /* ─ Rental Profit & ROI section */
+  s('bdp-inv').textContent = $$(r.price);
+  s('bdp-net').textContent = $$(r.netIncome);
+  s('bdp-roi').textContent = r.roi.toFixed(1) + '%';
+
+  /* projection table */
+  const rows   = project(r);
+  const maxBar = Math.max(...rows.map(row => projMode === 'income' ? row.cumIncome : row.total));
+  s('proj-body').innerHTML = rows.map(row => {
+    const display = projMode === 'income' ? row.cumIncome : row.total;
+    const barW    = Math.min(64, Math.round((display / maxBar) * 64));
+    return `<tr>
+      <td>Year ${row.y}</td>
+      <td>${$$(row.net)}</td>
+      <td>${$$(row.cumIncome)}</td>
+      <td>${fmtK(row.propVal)}</td>
+      <td>${$$(display)}<span class="proj-bar" style="width:${barW}px"></span></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ─── Events ────────────────────────────────────────────────────── */
+Object.values(SL).forEach(el => el.addEventListener('input', render));
+
+/* area buttons */
+document.querySelectorAll('.area-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.area-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    currentArea = this.dataset.area;
+    const a = AREAS[currentArea];
+    s('ac-name').textContent  = a.name;
+    s('ac-desc').textContent  = a.desc + ' ' + a.note;
+    s('ac-badge').textContent = a.badge;
+    /* reset price to area entry price */
+    SL.price.value = a.defaultPrice;
+    render();
+  });
+});
+
+/* advanced toggle */
+s('adv-toggle').addEventListener('click', function() {
+  this.classList.toggle('open');
+  s('adv-section').classList.toggle('open');
+});
+
+/* projection mode */
+document.querySelectorAll('.pt-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.pt-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    projMode = this.dataset.proj;
+    render();
+  });
+});
+
+/* focus mode */
+function toggleFocus() {
+  focusMode = !focusMode;
+  s('inputs').style.display = focusMode ? 'none' : '';
+  s('calc-main').style.gridTemplateColumns = focusMode ? '1fr' : '360px 1fr';
+  document.querySelector('.sb-btn').textContent = focusMode ? '⊟ Unfocus' : '⊞ Focus';
+}
+
+/* copy share link */
+function copyLink() {
+  const url = new URL(window.location.href);
+  url.searchParams.set('area',     currentArea);
+  url.searchParams.set('price',    SL.price.value);
+  url.searchParams.set('personal', SL.personal.value);
+  navigator.clipboard.writeText(url.toString()).then(() => {
+    const btn = document.querySelector('.sb-btn:last-child');
+    btn.textContent = '✓ Copied';
+    setTimeout(() => btn.textContent = '⎘ Share', 2000);
+  });
+}
+
+/* ─── URL param restore ─────────────────────────────────────────── */
+(function initFromParams() {
+  const p = new URLSearchParams(window.location.search);
+  if (p.get('mode') === 'embed') document.body.classList.add('embed');
+
+  const pa = p.get('area');
+  if (pa && AREAS[pa]) {
+    currentArea = pa;
+    document.querySelectorAll('.area-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.area === currentArea);
+    });
+    const a = AREAS[currentArea];
+    s('ac-name').textContent  = a.name;
+    s('ac-desc').textContent  = a.desc + ' ' + a.note;
+    s('ac-badge').textContent = a.badge;
+  }
+  if (p.get('price'))    SL.price.value    = p.get('price');
+  if (p.get('personal')) SL.personal.value = p.get('personal');
+})();
+
+/* ─── Init ──────────────────────────────────────────────────────── */
+render();
+</script>
+</body>
+</html>
